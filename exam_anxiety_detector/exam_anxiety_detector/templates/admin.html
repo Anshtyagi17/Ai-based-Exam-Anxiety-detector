@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard - Exam Anxiety Detector{% endblock %}
+
+{% block head %}
+<style>
+  .admin-header { margin-bottom: 2rem; }
+  .admin-header h1 { font-size: 1.8rem; margin-bottom: 0.3rem; }
+  .admin-header p  { color: var(--text-muted); }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+  .kpi-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.2rem 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+  .kpi-blue::before   { background: var(--primary); }
+  .kpi-green::before  { background: var(--success); }
+  .kpi-amber::before  { background: var(--accent); }
+  .kpi-red::before    { background: var(--danger); }
+  .kpi-sky::before    { background: var(--secondary); }
+
+  .kpi-card .kpi-label { color: var(--text-muted); font-size: 0.82rem; margin-bottom: 4px; }
+  .kpi-card .kpi-value { font-size: 2.2rem; font-weight: 700; }
+  .kpi-card .kpi-icon  { position: absolute; right: 1rem; top: 50%; transform: translateY(-50%); font-size: 2rem; opacity: 0.15; }
+
+  .charts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+  }
+
+  /* Table */
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    text-align: left;
+    padding: 10px 16px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid var(--border);
+  }
+  tbody td {
+    padding: 12px 16px;
+    border-bottom: 1px solid rgba(51,65,85,0.5);
+    font-size: 0.88rem;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: rgba(99,102,241,0.04); }
+
+  @media (max-width: 768px) {
+    .charts-grid { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="admin-header">
+  <h1>🖥️ Admin Dashboard</h1>
+  <p>Anxiety analytics across all registered students</p>
+</div>
+
+<!-- KPI Cards -->
+<div class="kpi-grid">
+  <div class="kpi-card kpi-blue">
+    <div class="kpi-label">Total Students</div>
+    <div class="kpi-value" style="color:var(--primary);">{{ total_students }}</div>
+    <div class="kpi-icon">👥</div>
+  </div>
+  <div class="kpi-card kpi-sky">
+    <div class="kpi-label">Total Reports</div>
+    <div class="kpi-value" style="color:var(--secondary);">{{ total_reports }}</div>
+    <div class="kpi-icon">📊</div>
+  </div>
+  <div class="kpi-card kpi-green">
+    <div class="kpi-label">Low Anxiety</div>
+    <div class="kpi-value" style="color:var(--success);">{{ low_count }}</div>
+    <div class="kpi-icon">😊</div>
+  </div>
+  <div class="kpi-card kpi-amber">
+    <div class="kpi-label">Medium Anxiety</div>
+    <div class="kpi-value" style="color:var(--accent);">{{ medium_count }}</div>
+    <div class="kpi-icon">😟</div>
+  </div>
+  <div class="kpi-card kpi-red">
+    <div class="kpi-label">High Anxiety</div>
+    <div class="kpi-value" style="color:var(--danger);">{{ high_count }}</div>
+    <div class="kpi-icon">😰</div>
+  </div>
+</div>
+
+<!-- Charts -->
+<div class="charts-grid">
+  <div class="card">
+    <h3 style="margin-bottom:1rem;">📊 Anxiety Level Distribution</h3>
+    <canvas id="pieChart" height="200"></canvas>
+  </div>
+  <div class="card">
+    <h3 style="margin-bottom:1rem;">📈 Anxiety Breakdown</h3>
+    <canvas id="barChart" height="200"></canvas>
+  </div>
+</div>
+
+<!-- Recent Reports Table -->
+<div class="card">
+  <h3 style="margin-bottom:1rem;">📋 Recent Student Reports</h3>
+
+  {% if recent_reports %}
+  <table>
+    <thead>
+      <tr>
+        <th>Student</th>
+        <th>Email</th>
+        <th>Anxiety Level</th>
+        <th>Score</th>
+        <th>Date</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for report, user in recent_reports %}
+      <tr>
+        <td>{{ user.name }}</td>
+        <td style="color:var(--text-muted);">{{ user.email }}</td>
+        <td>
+          <span class="badge badge-{{ report.final_anxiety_level|lower }}">
+            {{ report.final_anxiety_level }}
+          </span>
+        </td>
+        <td>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <div style="width:60px;height:5px;background:var(--bg3);border-radius:3px;overflow:hidden;">
+              <div style="width:{{ report.final_score }}%;height:100%;
+                background:{% if report.final_score>65 %}var(--danger){% elif report.final_score>35 %}var(--accent){% else %}var(--success){% endif %};
+                border-radius:3px;"></div>
+            </div>
+            {{ report.final_score }}
+          </div>
+        </td>
+        <td style="color:var(--text-muted);font-size:0.82rem;">
+          {{ report.created_at.strftime('%b %d, %Y') }}
+        </td>
+        <td>
+          <a href="{{ url_for('view_report', report_id=report.id) }}"
+             class="btn btn-secondary" style="padding:4px 10px;font-size:0.82rem;">
+            View →
+          </a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <div style="text-align:center;padding:2rem;color:var(--text-muted);">
+      No reports yet. Students need to take assessments first.
+    </div>
+  {% endif %}
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Pie Chart: Anxiety Level Distribution
+new Chart(document.getElementById('pieChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Low', 'Medium', 'High'],
+    datasets: [{
+      data: [{{ low_count }}, {{ medium_count }}, {{ high_count }}],
+      backgroundColor: ['rgba(34,197,94,0.8)', 'rgba(245,158,11,0.8)', 'rgba(239,68,68,0.8)'],
+      borderColor:     ['#22c55e', '#f59e0b', '#ef4444'],
+      borderWidth: 2
+    }]
+  },
+  options: {
+    plugins: {
+      legend: {
+        labels: { color: '#94a3b8' }
+      }
+    },
+    cutout: '65%'
+  }
+});
+
+// Bar Chart
+new Chart(document.getElementById('barChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Low Anxiety', 'Medium Anxiety', 'High Anxiety'],
+    datasets: [{
+      label: 'Students',
+      data: [{{ low_count }}, {{ medium_count }}, {{ high_count }}],
+      backgroundColor: ['rgba(34,197,94,0.6)', 'rgba(245,158,11,0.6)', 'rgba(239,68,68,0.6)'],
+      borderColor:     ['#22c55e', '#f59e0b', '#ef4444'],
+      borderWidth: 2,
+      borderRadius: 6
+    }]
+  },
+  options: {
+    plugins: { legend: { display: false } },
+    scales: {
+      y: {
+        beginAtZero: true,
+        ticks: { color: '#94a3b8', stepSize: 1 },
+        grid: { color: '#334155' }
+      },
+      x: {
+        ticks: { color: '#94a3b8' },
+        grid: { display: false }
+      }
+    }
+  }
+});
+</script>
+{% endblock %}

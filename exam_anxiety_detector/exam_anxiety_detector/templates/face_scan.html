@@ -1,0 +1,358 @@
+{% extends "base.html" %}
+{% block title %}Face Scan - Exam Anxiety Detector{% endblock %}
+
+{% block head %}
+<style>
+  .scan-container { max-width: 700px; margin: 0 auto; }
+  .scan-header { text-align: center; margin-bottom: 2rem; }
+  .scan-header h1 { font-size: 1.8rem; margin-bottom: 0.4rem; }
+  .scan-header p { color: var(--text-muted); }
+
+  .video-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    text-align: center;
+    margin-bottom: 1.5rem;
+  }
+  .video-wrapper {
+    position: relative;
+    display: inline-block;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 2px solid var(--border);
+  }
+  #video, #canvas {
+    width: 100%;
+    max-width: 480px;
+    display: block;
+    border-radius: 10px;
+  }
+  #canvas { display: none; }
+
+  .scan-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 1rem 0;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 0.88rem;
+    background: var(--bg3);
+  }
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--text-muted);
+  }
+  .status-dot.green  { background: var(--success); animation: pulse 1.5s infinite; }
+  .status-dot.red    { background: var(--danger); }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  .controls { display: flex; gap: 1rem; justify-content: center; margin-top: 1rem; }
+
+  /* Emotion Result */
+  .emotion-result {
+    display: none;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  .emotion-result.show { display: block; }
+
+  .emotion-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 8px;
+    margin: 1rem 0;
+  }
+  .emotion-bar-item {
+    background: var(--bg);
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
+  .emotion-label { font-size: 0.78rem; color: var(--text-muted); margin-bottom: 4px; }
+  .emotion-pct   { font-size: 0.85rem; font-weight: 600; }
+  .emotion-bar   { height: 4px; background: var(--bg3); border-radius: 2px; margin-top: 4px; }
+  .emotion-fill  { height: 100%; border-radius: 2px; transition: width 0.8s; }
+
+  .dominant-emotion {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+    background: var(--bg);
+    border-radius: 10px;
+    margin-bottom: 1rem;
+  }
+  .emotion-icon { font-size: 2.5rem; }
+  .emotion-name { font-size: 1.2rem; font-weight: 700; }
+  .anxiety-contrib { color: var(--text-muted); font-size: 0.88rem; }
+
+  /* Tips */
+  .tips-grid {
+    display: grid;
+    gap: 8px;
+    margin-top: 1rem;
+  }
+  .tip-item {
+    padding: 10px 14px;
+    background: var(--bg);
+    border-left: 3px solid var(--primary);
+    border-radius: 0 8px 8px 0;
+    font-size: 0.88rem;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="scan-container">
+
+  <div class="scan-header">
+    <h1>📷 Facial Emotion Detection</h1>
+    <p>Our AI analyzes your facial expression to detect anxiety-related emotions in real-time</p>
+  </div>
+
+  <!-- Instructions -->
+  <div class="card mb-2" style="margin-bottom:1.5rem;">
+    <h3 style="margin-bottom:1rem;">📋 Instructions</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;">
+      <div style="font-size:0.9rem;">✅ Ensure good lighting on your face</div>
+      <div style="font-size:0.9rem;">✅ Face the camera directly</div>
+      <div style="font-size:0.9rem;">✅ Sit in a calm environment</div>
+      <div style="font-size:0.9rem;">✅ Think about your upcoming exam</div>
+    </div>
+  </div>
+
+  <!-- Video Feed -->
+  <div class="video-card">
+    <div class="video-wrapper">
+      <video id="video" autoplay muted playsinline></video>
+      <canvas id="canvas"></canvas>
+    </div>
+
+    <div class="scan-status">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="statusText">Click "Start Camera" to begin</span>
+    </div>
+
+    <div class="controls">
+      <button id="startBtn" onclick="startCamera()" class="btn btn-primary">
+        📷 Start Camera
+      </button>
+      <button id="captureBtn" onclick="captureAndAnalyze()" class="btn btn-success" disabled>
+        🔍 Capture & Analyze
+      </button>
+      <button id="stopBtn" onclick="stopCamera()" class="btn btn-secondary" disabled>
+        ⏹ Stop
+      </button>
+    </div>
+  </div>
+
+  <!-- Emotion Result -->
+  <div class="emotion-result" id="emotionResult">
+    <h3 style="margin-bottom:1rem;">🎭 Emotion Analysis Results</h3>
+
+    <div class="dominant-emotion">
+      <div class="emotion-icon" id="emotionIcon">😐</div>
+      <div>
+        <div class="emotion-name" id="dominantEmotion">--</div>
+        <div class="anxiety-contrib" id="anxietyContrib">Anxiety contribution: --</div>
+      </div>
+    </div>
+
+    <!-- All emotion scores -->
+    <h4 style="margin-bottom:0.8rem;font-size:0.9rem;color:var(--text-muted);">All Detected Emotions</h4>
+    <div class="emotion-grid" id="emotionGrid"></div>
+
+    <!-- Recommendations based on face result -->
+    <div style="margin-top:1.5rem;">
+      <h4 style="margin-bottom:0.8rem;">💡 Calming Tips Based on Your Expression</h4>
+      <div class="tips-grid" id="faceTips"></div>
+    </div>
+
+    <div style="text-align:center;margin-top:1.5rem;display:flex;gap:1rem;justify-content:center;">
+      <a href="{{ url_for('assessment') }}" class="btn btn-primary">
+        📝 Take Full Assessment →
+      </a>
+      <button onclick="resetScan()" class="btn btn-secondary">
+        🔄 Scan Again
+      </button>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let stream = null;
+
+const EMOTION_ICONS = {
+  angry: '😠', disgust: '🤢', fear: '😨',
+  happy: '😊', sad: '😢', surprise: '😲', neutral: '😐'
+};
+
+const EMOTION_COLORS = {
+  angry: '#ef4444', disgust: '#f97316', fear: '#dc2626',
+  happy: '#22c55e', sad: '#3b82f6', surprise: '#a855f7', neutral: '#6b7280'
+};
+
+// Start webcam
+async function startCamera() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { width: 480, height: 360, facingMode: 'user' }
+    });
+    document.getElementById('video').srcObject = stream;
+
+    setStatus('green', 'Camera active — position your face in the center');
+    document.getElementById('startBtn').disabled   = true;
+    document.getElementById('captureBtn').disabled = false;
+    document.getElementById('stopBtn').disabled    = false;
+  } catch (err) {
+    setStatus('red', 'Camera access denied. Please allow camera permission.');
+    console.error('Camera error:', err);
+  }
+}
+
+// Stop webcam
+function stopCamera() {
+  if (stream) {
+    stream.getTracks().forEach(t => t.stop());
+    stream = null;
+  }
+  document.getElementById('video').srcObject = null;
+  setStatus('', 'Camera stopped');
+  document.getElementById('startBtn').disabled   = false;
+  document.getElementById('captureBtn').disabled = true;
+  document.getElementById('stopBtn').disabled    = true;
+}
+
+// Capture frame and send to API for analysis
+async function captureAndAnalyze() {
+  const video  = document.getElementById('video');
+  const canvas = document.getElementById('canvas');
+  const ctx    = canvas.getContext('2d');
+
+  // Draw current video frame to canvas
+  canvas.width  = video.videoWidth;
+  canvas.height = video.videoHeight;
+  ctx.drawImage(video, 0, 0);
+
+  // Convert to base64 JPEG
+  const base64Image = canvas.toDataURL('image/jpeg', 0.8);
+
+  setStatus('green', '🔍 Analyzing your expression...');
+  document.getElementById('captureBtn').disabled = true;
+  document.getElementById('captureBtn').textContent = '⏳ Analyzing...';
+
+  try {
+    const res = await fetch('/api/analyze-face', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image: base64Image })
+    });
+    const data = await res.json();
+
+    if (data.error) {
+      setStatus('red', '⚠️ ' + data.error);
+      document.getElementById('captureBtn').disabled = false;
+      document.getElementById('captureBtn').textContent = '🔍 Capture & Analyze';
+      return;
+    }
+
+    showEmotionResult(data);
+    setStatus('green', '✅ Analysis complete!');
+  } catch (err) {
+    setStatus('red', 'Error connecting to server. Please retry.');
+  } finally {
+    document.getElementById('captureBtn').disabled = false;
+    document.getElementById('captureBtn').textContent = '🔍 Capture & Analyze';
+  }
+}
+
+function showEmotionResult(data) {
+  const emotion = data.dominant_emotion;
+
+  // Main emotion display
+  document.getElementById('emotionIcon').textContent = EMOTION_ICONS[emotion] || '😐';
+  document.getElementById('dominantEmotion').textContent = emotion.charAt(0).toUpperCase() + emotion.slice(1);
+  document.getElementById('dominantEmotion').style.color = EMOTION_COLORS[emotion] || '#6b7280';
+  document.getElementById('anxietyContrib').textContent =
+    `Anxiety contribution: ${data.anxiety_contribution}%`;
+
+  // Render all emotion bars
+  const grid = document.getElementById('emotionGrid');
+  grid.innerHTML = '';
+  if (data.emotion_scores) {
+    Object.entries(data.emotion_scores).forEach(([emo, score]) => {
+      grid.innerHTML += `
+        <div class="emotion-bar-item">
+          <div class="emotion-label">${EMOTION_ICONS[emo] || ''} ${emo}</div>
+          <div class="emotion-pct" style="color:${EMOTION_COLORS[emo]}">${score}%</div>
+          <div class="emotion-bar">
+            <div class="emotion-fill" style="width:${score}%;background:${EMOTION_COLORS[emo]}"></div>
+          </div>
+        </div>`;
+    });
+  }
+
+  // Show tips based on detected emotion
+  const tips = getEmotionTips(emotion, data.anxiety_contribution);
+  document.getElementById('faceTips').innerHTML =
+    tips.map(t => `<div class="tip-item">${t}</div>`).join('');
+
+  // Show result section
+  document.getElementById('emotionResult').classList.add('show');
+  document.getElementById('emotionResult').scrollIntoView({ behavior: 'smooth' });
+}
+
+function getEmotionTips(emotion, anxietyLevel) {
+  if (emotion === 'fear' || anxietyLevel > 60) {
+    return [
+      '🌬️ Try box breathing: inhale 4s → hold 4s → exhale 4s → hold 4s',
+      '🤲 Place your hand on your chest and take 5 slow deep breaths',
+      '💭 Remind yourself: "I have prepared. I can handle this exam."',
+      '🚶 Take a 5-minute walk to release tension before studying',
+    ];
+  } else if (emotion === 'sad' || anxietyLevel > 40) {
+    return [
+      '📞 Talk to a friend or family member about how you\'re feeling',
+      '🎵 Listen to uplifting music for 10 minutes',
+      '📝 Write down 3 things you\'ve already prepared well for',
+      '🌟 Focus on your strengths, not just what you don\'t know',
+    ];
+  } else if (emotion === 'happy' || anxietyLevel < 20) {
+    return [
+      '😊 Great! You seem calm and ready — maintain this positive state',
+      '🎯 Channel this calm energy into focused study sessions',
+      '🛌 Ensure you get good sleep tonight to stay sharp',
+      '✅ Keep up your current preparation routine — it\'s working!',
+    ];
+  } else {
+    return [
+      '🧘 Practice 5 minutes of mindfulness before studying',
+      '⏰ Use the Pomodoro technique: 25 min study + 5 min break',
+      '💧 Stay hydrated and avoid excessive caffeine',
+      '📚 Review your notes rather than trying to learn new material',
+    ];
+  }
+}
+
+function setStatus(dotClass, text) {
+  const dot = document.getElementById('statusDot');
+  dot.className = 'status-dot ' + dotClass;
+  document.getElementById('statusText').textContent = text;
+}
+
+function resetScan() {
+  document.getElementById('emotionResult').classList.remove('show');
+  setStatus('green', 'Ready to capture — click Capture & Analyze');
+  document.getElementById('captureBtn').disabled = false;
+}
+</script>
+{% endblock %}

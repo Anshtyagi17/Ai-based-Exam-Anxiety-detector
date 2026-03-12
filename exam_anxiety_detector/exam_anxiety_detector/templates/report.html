@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+{% block title %}Anxiety Report #{{ report.id }} - Exam Anxiety Detector{% endblock %}
+
+{% block head %}
+<style>
+  .report-container { max-width: 780px; margin: 0 auto; }
+
+  .report-hero {
+    background: linear-gradient(135deg, rgba(99,102,241,0.15), rgba(14,165,233,0.1));
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2.5rem;
+    text-align: center;
+    margin-bottom: 2rem;
+    position: relative;
+  }
+  .report-hero .report-id { color: var(--text-muted); font-size: 0.85rem; margin-bottom: 0.5rem; }
+  .report-hero h1 { font-size: 1.6rem; margin-bottom: 1.5rem; }
+
+  .score-circle {
+    width: 130px;
+    height: 130px;
+    border-radius: 50%;
+    border: 5px solid;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1.5rem;
+  }
+  .score-circle .num   { font-size: 2.2rem; font-weight: 700; }
+  .score-circle .label { font-size: 0.75rem; color: var(--text-muted); }
+
+  .level-badge {
+    display: inline-block;
+    padding: 8px 24px;
+    border-radius: 24px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+  }
+  .level-low    { background: rgba(34,197,94,0.2);  color:#22c55e; }
+  .level-medium { background: rgba(245,158,11,0.2); color:#f59e0b; }
+  .level-high   { background: rgba(239,68,68,0.2);  color:#ef4444; }
+
+  /* Answer grid */
+  .answers-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 8px;
+    margin: 1rem 0;
+  }
+  .answer-item {
+    background: var(--bg);
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.85rem;
+  }
+  .answer-score {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.85rem;
+  }
+  .score-1 { background: rgba(34,197,94,0.2);  color:#22c55e; }
+  .score-2 { background: rgba(134,239,172,0.2);color:#86efac; }
+  .score-3 { background: rgba(245,158,11,0.2); color:#f59e0b; }
+  .score-4 { background: rgba(248,113,113,0.2);color:#f87171; }
+  .score-5 { background: rgba(239,68,68,0.2);  color:#ef4444; }
+
+  /* Recommendations */
+  .rec-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 1rem;
+  }
+  .rec-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 0.88rem;
+    border-left: 3px solid var(--primary);
+    transition: border-color 0.2s;
+  }
+  .rec-card:hover { border-left-color: var(--secondary); }
+
+  @media (max-width: 600px) {
+    .rec-grid { grid-template-columns: 1fr; }
+  }
+
+  /* Print styles */
+  @media print {
+    nav, footer, .btn { display: none !important; }
+    body { background: white; color: black; }
+    .card, .report-hero { border: 1px solid #ddd; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="report-container">
+
+  <!-- Hero -->
+  <div class="report-hero">
+    <div class="report-id">📋 Report #{{ report.id }} &nbsp;|&nbsp; {{ report.created_at.strftime('%B %d, %Y at %I:%M %p') }}</div>
+    <h1>Anxiety Assessment Report<br>for {{ current_user.name }}</h1>
+
+    <!-- Score Circle -->
+    <div class="score-circle"
+         style="border-color:{% if report.final_anxiety_level=='Low' %}#22c55e{% elif report.final_anxiety_level=='Medium' %}#f59e0b{% else %}#ef4444{% endif %};
+                color:{% if report.final_anxiety_level=='Low' %}#22c55e{% elif report.final_anxiety_level=='Medium' %}#f59e0b{% else %}#ef4444{% endif %}">
+      <div class="num">{{ report.final_score }}</div>
+      <div class="label">/ 100</div>
+    </div>
+
+    <div class="level-badge level-{{ report.final_anxiety_level|lower }}">
+      {% if report.final_anxiety_level == 'Low' %}😊{% elif report.final_anxiety_level == 'Medium' %}😟{% else %}😰{% endif %}
+      {{ report.final_anxiety_level }} Anxiety
+    </div>
+
+    <p class="text-muted" style="font-size:0.9rem;max-width:500px;margin:0 auto;">
+      {% if report.final_anxiety_level == 'Low' %}
+        You're managing exam stress well. Minor anxiety is normal and can boost performance. Keep it up!
+      {% elif report.final_anxiety_level == 'Medium' %}
+        You're experiencing moderate anxiety. With the right techniques, you can manage this effectively.
+      {% else %}
+        You're experiencing high anxiety. Please follow the recommendations below and consider speaking with a counselor.
+      {% endif %}
+    </p>
+  </div>
+
+  <!-- What This Means -->
+  <div class="card" style="margin-bottom:1.5rem;">
+    <h3 style="margin-bottom:1rem;">📊 Score Interpretation</h3>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;text-align:center;">
+      <div style="padding:1rem;border-radius:8px;background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3);">
+        <div style="font-weight:700;color:#22c55e;">0 – 35</div>
+        <div style="font-size:0.82rem;color:var(--text-muted);">Low Anxiety</div>
+        <div style="font-size:0.78rem;color:var(--text-muted);margin-top:2px;">Well-managed stress</div>
+      </div>
+      <div style="padding:1rem;border-radius:8px;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);">
+        <div style="font-weight:700;color:#f59e0b;">36 – 65</div>
+        <div style="font-size:0.82rem;color:var(--text-muted);">Medium Anxiety</div>
+        <div style="font-size:0.78rem;color:var(--text-muted);margin-top:2px;">Needs attention</div>
+      </div>
+      <div style="padding:1rem;border-radius:8px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);">
+        <div style="font-weight:700;color:#ef4444;">66 – 100</div>
+        <div style="font-size:0.82rem;color:var(--text-muted);">High Anxiety</div>
+        <div style="font-size:0.78rem;color:var(--text-muted);margin-top:2px;">Immediate support needed</div>
+      </div>
+    </div>
+    <div style="margin-top:1rem;background:var(--bg3);border-radius:8px;height:10px;overflow:hidden;">
+      <div style="height:100%;
+        width:{{ report.final_score }}%;
+        background:linear-gradient(90deg,#22c55e,#f59e0b,#ef4444);
+        border-radius:8px;
+        position:relative;">
+        <div style="position:absolute;right:-1px;top:-3px;width:16px;height:16px;background:white;border-radius:50%;border:3px solid #6366f1;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Questionnaire Answers -->
+  {% if assessment %}
+  <div class="card" style="margin-bottom:1.5rem;">
+    <h3 style="margin-bottom:1rem;">📝 Your Questionnaire Answers</h3>
+    {% set q_labels = [
+      'Heart pounding/racing',
+      'Difficulty sleeping',
+      'Feeling nervous/worried',
+      'Mind goes blank',
+      'Sweating/trembling',
+      'Difficulty concentrating',
+      'Negative thoughts',
+      'Feeling overwhelmed',
+      'Physical symptoms',
+      'Avoiding studying'
+    ] %}
+    {% set answers = assessment.get_answers_list() %}
+    <div class="answers-grid">
+      {% for i in range(10) %}
+      {% set ans = answers[i] %}
+      <div class="answer-item">
+        <span style="color:var(--text-muted);font-size:0.8rem;">Q{{ i+1 }}: {{ q_labels[i] }}</span>
+        <div class="answer-score score-{{ ans }}">{{ ans }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    <div style="font-size:0.8rem;color:var(--text-muted);margin-top:0.5rem;">
+      Scale: 1 = Never &nbsp;|&nbsp; 2 = Rarely &nbsp;|&nbsp; 3 = Sometimes &nbsp;|&nbsp; 4 = Often &nbsp;|&nbsp; 5 = Always
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Recommendations -->
+  {% if recommendations %}
+  <div class="card" style="margin-bottom:1.5rem;">
+    <h3 style="margin-bottom:0.5rem;">💡 Personalized Recommendations</h3>
+    <p class="text-muted" style="font-size:0.88rem;margin-bottom:1rem;">
+      Based on your {{ report.final_anxiety_level }} anxiety level, here are targeted strategies:
+    </p>
+    <div class="rec-grid">
+      {% for rec in recommendations %}
+      <div class="rec-card">{{ rec }}</div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Actions -->
+  <div style="display:flex;gap:1rem;flex-wrap:wrap;justify-content:center;">
+    <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">← Dashboard</a>
+    <a href="{{ url_for('assessment') }}" class="btn btn-primary">Retake Assessment</a>
+    <button onclick="window.print()" class="btn btn-secondary">🖨 Print Report</button>
+  </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+
+{% block title %}Exam Anxiety Detector - AI Powered Stress Detection{% endblock %}
+
+{% block head %}
+<style>
+  /* Hero Section */
+  .hero {
+    text-align: center;
+    padding: 5rem 2rem 4rem;
+    position: relative;
+  }
+  .hero-badge {
+    display: inline-block;
+    background: rgba(99,102,241,0.15);
+    border: 1px solid var(--primary);
+    color: var(--primary);
+    padding: 6px 16px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 1.5rem;
+  }
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.2rem, 5vw, 3.8rem);
+    line-height: 1.15;
+    margin-bottom: 1.2rem;
+    background: linear-gradient(135deg, #e2e8f0, #6366f1, #0ea5e9);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero p {
+    font-size: 1.15rem;
+    color: var(--text-muted);
+    max-width: 600px;
+    margin: 0 auto 2.5rem;
+  }
+  .hero-cta { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+
+  /* Stats Strip */
+  .stats-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin: 3rem 0;
+  }
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    text-align: center;
+  }
+  .stat-card .num {
+    font-size: 2.2rem;
+    font-weight: 700;
+    color: var(--primary);
+  }
+  .stat-card .label { color: var(--text-muted); font-size: 0.9rem; }
+
+  /* Features */
+  .section-title {
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+  }
+  .features {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.2rem;
+    margin: 2rem 0;
+  }
+  .feature-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .feature-card:hover { transform: translateY(-4px); border-color: var(--primary); }
+  .feature-icon { font-size: 2rem; margin-bottom: 1rem; }
+  .feature-card h3 { font-size: 1.05rem; margin-bottom: 0.4rem; }
+  .feature-card p  { color: var(--text-muted); font-size: 0.9rem; }
+
+  /* How It Works */
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin: 2rem 0;
+  }
+  .step {
+    text-align: center;
+    padding: 1.5rem;
+    position: relative;
+  }
+  .step-num {
+    width: 48px;
+    height: 48px;
+    background: var(--primary);
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 1.1rem;
+    margin: 0 auto 1rem;
+  }
+  .step h4 { margin-bottom: 0.4rem; }
+  .step p  { color: var(--text-muted); font-size: 0.88rem; }
+
+  /* Anxiety Levels */
+  .levels {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin: 2rem 0;
+  }
+  .level-card {
+    padding: 1.5rem;
+    border-radius: var(--radius);
+    text-align: center;
+    border: 2px solid;
+  }
+  .level-low    { border-color: #22c55e; background: rgba(34,197,94,0.08); }
+  .level-medium { border-color: #f59e0b; background: rgba(245,158,11,0.08); }
+  .level-high   { border-color: #ef4444; background: rgba(239,68,68,0.08); }
+  .level-card .level-icon { font-size: 2rem; margin-bottom: 0.5rem; }
+  .level-card h3 { margin-bottom: 0.4rem; }
+  .level-card p  { font-size: 0.88rem; color: var(--text-muted); }
+
+  @media (max-width: 768px) {
+    .stats-strip, .levels { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Hero -->
+<div class="hero">
+  <div class="hero-badge">🤖 AI-Powered Mental Health Tool</div>
+  <h1>Detect Exam Anxiety<br>Before It Affects You</h1>
+  <p>
+    Our machine learning system analyzes your questionnaire responses and facial expressions 
+    to detect anxiety levels and provide personalized relaxation strategies.
+  </p>
+  <div class="hero-cta">
+    <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg">Get Started Free →</a>
+    <a href="{{ url_for('login') }}" class="btn btn-secondary btn-lg">Login</a>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="stats-strip">
+  <div class="stat-card">
+    <div class="num">95%</div>
+    <div class="label">Detection Accuracy</div>
+  </div>
+  <div class="stat-card">
+    <div class="num">3 min</div>
+    <div class="label">Quick Assessment</div>
+  </div>
+  <div class="stat-card">
+    <div class="num">10+</div>
+    <div class="label">Relaxation Tips</div>
+  </div>
+</div>
+
+<!-- Features -->
+<div style="margin-top:3rem;">
+  <div class="section-title">🔬 How It Works</div>
+  <p class="text-muted mb-2">Two powerful detection methods combined for accurate results</p>
+
+  <div class="features">
+    <div class="feature-card">
+      <div class="feature-icon">📝</div>
+      <h3>Questionnaire Analysis</h3>
+      <p>Answer 10 clinically-based questions about your pre-exam stress. Our Random Forest model classifies your anxiety level with high accuracy.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📷</div>
+      <h3>Facial Emotion Detection</h3>
+      <p>Using OpenCV and computer vision, we analyze your facial expressions to detect emotions like fear or worry in real-time via your webcam.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🎯</div>
+      <h3>Personalized Tips</h3>
+      <p>Receive tailored relaxation techniques and study strategies based on your specific anxiety level — from breathing exercises to time management.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📊</div>
+      <h3>Progress Tracking</h3>
+      <p>Monitor your anxiety trends over time with visual charts and reports. See how your stress levels change as exams approach.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🔒</div>
+      <h3>Private & Secure</h3>
+      <p>Your data is stored locally in an encrypted database. No data is shared with third parties — your mental health is private.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🖥️</div>
+      <h3>Admin Dashboard</h3>
+      <p>Teachers and counselors get an analytics dashboard to view aggregate anxiety trends and identify students who need extra support.</p>
+    </div>
+  </div>
+</div>
+
+<!-- How It Works Steps -->
+<div style="margin-top:3rem;">
+  <div class="section-title">🚀 Get Started in 4 Steps</div>
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">1</div>
+      <h4>Register</h4>
+      <p>Create your free student account with name, email and password</p>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <h4>Take Assessment</h4>
+      <p>Complete the 10-question anxiety questionnaire (3 minutes)</p>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <h4>Face Scan</h4>
+      <p>Allow webcam access for real-time emotion detection</p>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <h4>Get Report</h4>
+      <p>View your anxiety level and personalized recommendations</p>
+    </div>
+  </div>
+</div>
+
+<!-- Anxiety Levels Explained -->
+<div style="margin-top:3rem;">
+  <div class="section-title">📊 Anxiety Levels</div>
+  <p class="text-muted mb-2">Our model classifies anxiety into three levels</p>
+  <div class="levels">
+    <div class="level-card level-low">
+      <div class="level-icon">😊</div>
+      <h3 style="color:#22c55e;">Low Anxiety</h3>
+      <p>You're well-prepared and calm. Minor stress is normal and can even boost performance. Keep up your good habits!</p>
+    </div>
+    <div class="level-card level-medium">
+      <div class="level-icon">😟</div>
+      <h3 style="color:#f59e0b;">Medium Anxiety</h3>
+      <p>Moderate stress that can interfere with performance. Breathing exercises and structured study plans can help significantly.</p>
+    </div>
+    <div class="level-card level-high">
+      <div class="level-icon">😰</div>
+      <h3 style="color:#ef4444;">High Anxiety</h3>
+      <p>Significant anxiety that needs immediate attention. We provide targeted coping strategies and suggest speaking with a counselor.</p>
+    </div>
+  </div>
+</div>
+
+<!-- CTA -->
+<div class="card text-center" style="margin-top:3rem; padding:3rem;">
+  <h2 style="font-size:1.8rem;margin-bottom:1rem;">Ready to Check Your Anxiety Level?</h2>
+  <p class="text-muted" style="margin-bottom:2rem;">It only takes 3 minutes. Free, private, and science-backed.</p>
+  <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg">Start Free Assessment →</a>
+</div>
+
+{% endblock %}
